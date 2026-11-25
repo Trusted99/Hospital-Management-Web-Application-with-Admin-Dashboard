@@ -282,22 +282,43 @@
         };
       }
 
-      // 2. Hash input password for comparison
-      const inputHash = await computeSha256(cleanPass);
-      const directory = getStaffDirectory();
+      // 2. Authenticate against live Supabase Auth
+      const sb = window.supabaseClient;
+      if (!sb) {
+        return {
+          success: false,
+          error: 'Database authentication service is unavailable. Please refresh and try again.',
+          isLocked: false
+        };
+      }
 
-      // 3. Match against directory (case-insensitive for username, name, or email)
-      const matchedStaff = directory.find(staff => {
-        const idMatches = (
-          staff.username.toLowerCase() === cleanId ||
-          staff.email.toLowerCase() === cleanId ||
-          staff.name.toLowerCase() === cleanId ||
-          staff.name.toLowerCase().replace(/dr\.?\s+/i, '') === cleanId.replace(/dr\.?\s+/i, '')
-        );
-        return idMatches;
+      let resolvedEmail = cleanId;
+      if (!cleanId.includes('@')) {
+        try {
+          const { data: emailLookup } = await sb.rpc('resolve_staff_login_email', {
+            p_identifier: cleanId
+          });
+          if (emailLookup) {
+            resolvedEmail = String(emailLookup).trim().toLowerCase();
+          } else {
+            const matchedFallback = DEFAULT_STAFF_DIRECTORY.find(s =>
+              s.username.toLowerCase() === cleanId ||
+              s.name.toLowerCase() === cleanId ||
+              s.name.toLowerCase().replace(/dr\.?\s+/i, '') === cleanId.replace(/dr\.?\s+/i, '')
+            );
+            if (matchedFallback) resolvedEmail = matchedFallback.email.toLowerCase();
+          }
+        } catch (lookupErr) {
+          console.warn('[Auth] Email lookup fallback:', lookupErr);
+        }
+      }
+
+      const { data: authData, error: authError } = await sb.auth.signInWithPassword({
+        email: resolvedEmail,
+        password: cleanPass
       });
 
-      if (!matchedStaff || matchedStaff.passwordHash !== inputHash) {
+      if (authError || !authData || !authData.user) {
         const failStatus = RateLimiter.recordFailure();
         if (failStatus.isLocked) {
           return {
@@ -316,10 +337,67 @@
         };
       }
 
+      // 3. Fetch live profile & approval status from public.profiles
+      const { data: profile, error: profileErr } = await sb
+        .from('profiles')
+        .select('id, role, approval_status, full_name, display_name, credentials, avatar_url, staff_id, is_active, department_id, departments(name)')
+        .eq('id', authData.user.id)
+        .single();
+
+      if (profileErr || !profile) {
+        await sb.auth.signOut().catch(() => {});
+        return {
+          success: false,
+          error: 'No staff profile found for this account. Please contact Hospital IT.',
+          isLocked: false
+        };
+      }
+
+      if (profile.is_active === false) {
+        await sb.auth.signOut().catch(() => {});
+        return {
+          success: false,
+          error: 'Your staff account has been suspended. Please contact a Super Administrator.',
+          isLocked: false
+        };
+      }
+
+      if (profile.approval_status !== 'approved') {
+        await sb.auth.signOut().catch(() => {});
+        return {
+          success: false,
+          error: `Access Pending: Your account (${profile.full_name || resolvedEmail}) is awaiting Super Administrator approval.`,
+          isLocked: false
+        };
+      }
+
+      if (!['admin', 'super_admin'].includes(profile.role)) {
+        await sb.auth.signOut().catch(() => {});
+        return {
+          success: false,
+          error: `Access Restricted: Only approved administrators can access the Admin Dashboard (current role: ${profile.role}).`,
+          isLocked: false
+        };
+      }
+
+      const matchedStaff = {
+        id: profile.id,
+        name: profile.full_name || authData.user.user_metadata?.full_name || resolvedEmail,
+        username: profile.staff_id || authData.user.user_metadata?.username || resolvedEmail.split('@')[0],
+        email: authData.user.email || resolvedEmail,
+        role: profile.display_name || (profile.role === 'super_admin' ? 'Chief Medical Officer' : 'Hospital Administrator'),
+        roleType: profile.role,
+        approvalStatus: profile.approval_status,
+        isActive: profile.is_active !== false,
+        credentials: profile.credentials || 'Hospital Authorized Staff',
+        department: (profile.departments && profile.departments.name) || 'Hospital Operations',
+        avatar: profile.avatar_url || 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=150&auto=format&fit=crop&q=80'
+      };
+
       // 4. Successful authentication - reset lockout counter
       RateLimiter.reset();
 
-      // 5. Generate secure session token
+      // 5. Generate local session metadata for instant route guard & UI hydration
       const session = this.createSession(matchedStaff, rememberMe);
 
       return {
@@ -563,6 +641,10 @@
         console.warn('[Auth] Clear session error:', e);
       }
 
+      if (window.supabaseClient && window.supabaseClient.auth) {
+        window.supabaseClient.auth.signOut().catch(() => {});
+      }
+
       if (redirect) {
         window.location.href = 'loginpage.html?logged_out=1';
       }
@@ -688,133 +770,116 @@
     },
 
     /**
-     * Retrieve all authorized personnel (READ)
+     * Retrieve all authorized personnel from Supabase (READ)
      */
-    getAllStaff() {
-      return getStaffDirectory();
+    async getAllStaff() {
+      const sb = window.supabaseClient;
+      if (!sb) {
+        console.warn('[Auth] Supabase client not initialized');
+        return [];
+      }
+
+      const { data, error } = await sb.rpc('admin_get_staff_directory');
+      if (error) {
+        console.error('[Auth] Failed to fetch staff directory from Supabase:', error);
+        return [];
+      }
+
+      return (data || []).map(row => ({
+        id: row.id,
+        name: row.full_name || row.email,
+        username: row.username || (row.email ? row.email.split('@')[0] : ''),
+        email: row.email || '',
+        role: row.display_name || (row.role === 'super_admin' ? 'Chief Medical Officer' : (row.role === 'doctor' ? 'Clinical Doctor' : 'Hospital Administrator')),
+        roleType: row.role || 'admin',
+        approvalStatus: row.approval_status || 'pending',
+        isActive: row.is_active !== false,
+        credentials: row.credentials || '',
+        department: row.department_name || 'Hospital Operations',
+        departmentId: row.department_id || null,
+        avatar: row.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+        createdAt: row.created_at
+      }));
     },
 
     /**
-     * Create & Onboard a new authorized staff member with dashboard access (CREATE)
+     * Create & Onboard a new authorized staff member in Supabase (CREATE)
      */
     async createStaffMember(data) {
       if (!data || !data.name || !data.username || !data.email || !data.password) {
         return { success: false, error: 'Name, username, email, and password are required fields.' };
       }
 
+      const sb = window.supabaseClient;
+      if (!sb) {
+        return { success: false, error: 'Supabase client is not initialized.' };
+      }
+
       const cleanUsername = sanitizeString(data.username.trim().toLowerCase());
       const cleanEmail = sanitizeString(data.email.trim().toLowerCase());
-      const directory = getStaffDirectory();
+      const cleanName = sanitizeString(data.name.trim());
 
-      if (directory.some(s => s.username.toLowerCase() === cleanUsername)) {
-        return { success: false, error: `Username "${cleanUsername}" is already assigned to a staff account.` };
+      const { data: res, error } = await sb.rpc('admin_create_staff_user', {
+        p_email: cleanEmail,
+        p_password: data.password,
+        p_full_name: cleanName,
+        p_username: cleanUsername,
+        p_role: data.roleType || 'admin',
+        p_approval_status: data.approvalStatus || 'approved',
+        p_department_name: data.department || 'Hospital Operations',
+        p_credentials: data.credentials ? sanitizeString(data.credentials) : null,
+        p_avatar_url: data.avatar || null
+      });
+
+      if (error) {
+        console.error('[Auth] Supabase createStaffMember error:', error);
+        return { success: false, error: error.message || 'Could not create staff member in Supabase.' };
       }
 
-      if (directory.some(s => s.email.toLowerCase() === cleanEmail)) {
-        return { success: false, error: `Email "${cleanEmail}" is already registered.` };
-      }
-
-      const passwordHash = await computeSha256(data.password);
-      const newStaff = {
-        id: 'staff_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6),
-        name: sanitizeString(data.name.trim()),
-        username: cleanUsername,
-        email: cleanEmail,
-        role: sanitizeString(data.role || (data.roleType === 'super_admin' ? 'Chief Medical Officer' : (data.roleType === 'doctor' ? 'Clinical Doctor' : 'Hospital Administrator'))),
-        roleType: data.roleType || 'admin',
-        approvalStatus: data.approvalStatus || 'approved',
-        isActive: data.isActive !== false,
-        credentials: sanitizeString(data.credentials || (data.roleType === 'doctor' ? 'MD' : 'MHA - Hospital Admin')),
-        department: sanitizeString(data.department || 'Hospital Operations'),
-        avatar: data.avatar || `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
-        passwordHash,
-        demoPasswordHint: data.password,
-        createdAt: new Date().toISOString()
+      return {
+        success: true,
+        staff: {
+          id: res && res.id,
+          name: cleanName,
+          username: cleanUsername,
+          email: cleanEmail,
+          roleType: data.roleType || 'admin',
+          approvalStatus: data.approvalStatus || 'approved',
+          department: data.department || 'Hospital Operations',
+          credentials: data.credentials || ''
+        }
       };
-
-      try {
-        let customStaff = [];
-        const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_STAFF);
-        if (raw) customStaff = JSON.parse(raw);
-        customStaff.push(newStaff);
-        localStorage.setItem(STORAGE_KEYS.CUSTOM_STAFF, JSON.stringify(customStaff));
-        return { success: true, staff: newStaff };
-      } catch (err) {
-        console.error('[Auth] Error saving new staff member:', err);
-        return { success: false, error: 'Could not persist staff record.' };
-      }
     },
 
     /**
-     * Update an authorized staff member's profile or credentials (UPDATE)
+     * Update an authorized staff member's profile or credentials in Supabase (UPDATE)
      */
     async updateStaffMember(id, updatedFields) {
       if (!id || !updatedFields) return { success: false, error: 'Invalid update payload.' };
 
-      const directory = getStaffDirectory();
-      const existing = directory.find(s => s.id === id);
-      if (!existing) {
-        return { success: false, error: 'Staff member not found.' };
+      const sb = window.supabaseClient;
+      if (!sb) {
+        return { success: false, error: 'Supabase client is not initialized.' };
       }
 
-      // Check username collision if changed
-      if (updatedFields.username) {
-        const cleanUser = sanitizeString(updatedFields.username.trim().toLowerCase());
-        if (cleanUser !== existing.username && directory.some(s => s.id !== id && s.username.toLowerCase() === cleanUser)) {
-          return { success: false, error: `Username "${cleanUser}" is already taken.` };
-        }
+      const { error } = await sb.rpc('admin_update_staff_user', {
+        p_user_id: id,
+        p_full_name: updatedFields.name || null,
+        p_username: updatedFields.username || null,
+        p_email: updatedFields.email || null,
+        p_role: updatedFields.roleType || null,
+        p_approval_status: updatedFields.approvalStatus || null,
+        p_department_name: updatedFields.department || null,
+        p_credentials: updatedFields.credentials !== undefined ? updatedFields.credentials : null,
+        p_new_password: updatedFields.password || null
+      });
+
+      if (error) {
+        console.error('[Auth] Supabase updateStaffMember error:', error);
+        return { success: false, error: error.message || 'Could not update staff member.' };
       }
 
-      // Check email collision if changed
-      if (updatedFields.email) {
-        const cleanMail = sanitizeString(updatedFields.email.trim().toLowerCase());
-        if (cleanMail !== existing.email && directory.some(s => s.id !== id && s.email.toLowerCase() === cleanMail)) {
-          return { success: false, error: `Email "${cleanMail}" is already in use.` };
-        }
-      }
-
-      // If updating custom staff, update directly in custom staff storage
-      let customUpdated = false;
-      try {
-        const customRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_STAFF);
-        if (customRaw) {
-          let customList = JSON.parse(customRaw);
-          const idx = customList.findIndex(s => s.id === id);
-          if (idx !== -1) {
-            customList[idx] = { ...customList[idx], ...updatedFields };
-            if (updatedFields.password) {
-              customList[idx].passwordHash = await computeSha256(updatedFields.password);
-              customList[idx].demoPasswordHint = updatedFields.password;
-            }
-            localStorage.setItem(STORAGE_KEYS.CUSTOM_STAFF, JSON.stringify(customList));
-            customUpdated = true;
-          }
-        }
-      } catch (e) {}
-
-      // If not custom staff, save into staff overrides
-      if (!customUpdated) {
-        try {
-          let staffOverrides = {};
-          const stored = localStorage.getItem(STORAGE_KEYS.STAFF_OVERRIDES);
-          if (stored) staffOverrides = JSON.parse(stored);
-          staffOverrides[id] = { ...(staffOverrides[id] || {}), ...updatedFields };
-          localStorage.setItem(STORAGE_KEYS.STAFF_OVERRIDES, JSON.stringify(staffOverrides));
-
-          if (updatedFields.password) {
-            const hash = await computeSha256(updatedFields.password);
-            let credOverrides = {};
-            const storedCreds = localStorage.getItem(STORAGE_KEYS.CREDENTIAL_OVERRIDES);
-            if (storedCreds) credOverrides = JSON.parse(storedCreds);
-            credOverrides[existing.email] = hash;
-            localStorage.setItem(STORAGE_KEYS.CREDENTIAL_OVERRIDES, JSON.stringify(credOverrides));
-          }
-        } catch (e) {
-          console.warn('[Auth] Staff override storage failed:', e);
-        }
-      }
-
-      // If updating currently logged-in user, refresh session
+      // If updating currently logged-in user, refresh session metadata
       const currentSession = this.getSession();
       if (currentSession && currentSession.user && currentSession.user.id === id) {
         currentSession.user = {
@@ -824,7 +889,7 @@
           role: updatedFields.role || currentSession.user.role,
           roleType: updatedFields.roleType || currentSession.user.roleType,
           approvalStatus: updatedFields.approvalStatus || currentSession.user.approvalStatus,
-          credentials: updatedFields.credentials || currentSession.user.credentials
+          credentials: updatedFields.credentials !== undefined ? updatedFields.credentials : currentSession.user.credentials
         };
         try {
           const serialized = JSON.stringify(currentSession);
@@ -840,9 +905,9 @@
     },
 
     /**
-     * Delete an authorized staff member (DELETE)
+     * Delete/revoke an authorized staff member in Supabase (DELETE)
      */
-    deleteStaffMember(id) {
+    async deleteStaffMember(id) {
       if (!id) return { success: false, error: 'Staff ID is required.' };
 
       const currentSession = this.getSession();
@@ -850,36 +915,25 @@
         return { success: false, error: 'Safety Guard: You cannot delete your own active administrator account.' };
       }
 
-      try {
-        // Remove from custom staff if present
-        const customRaw = localStorage.getItem(STORAGE_KEYS.CUSTOM_STAFF);
-        if (customRaw) {
-          let customList = JSON.parse(customRaw);
-          customList = customList.filter(s => s.id !== id);
-          localStorage.setItem(STORAGE_KEYS.CUSTOM_STAFF, JSON.stringify(customList));
-        }
-
-        // Add to deleted staff registry
-        let deleted = [];
-        const deletedRaw = localStorage.getItem(STORAGE_KEYS.DELETED_STAFF);
-        if (deletedRaw) deleted = JSON.parse(deletedRaw);
-        if (!deleted.includes(id)) {
-          deleted.push(id);
-          localStorage.setItem(STORAGE_KEYS.DELETED_STAFF, JSON.stringify(deleted));
-        }
-
-        return { success: true };
-      } catch (err) {
-        console.error('[Auth] Error deleting staff member:', err);
-        return { success: false, error: 'Unable to remove staff member.' };
+      const sb = window.supabaseClient;
+      if (!sb) {
+        return { success: false, error: 'Supabase client is not initialized.' };
       }
+
+      const { error } = await sb.rpc('admin_delete_staff_user', { p_user_id: id });
+      if (error) {
+        console.error('[Auth] Supabase deleteStaffMember error:', error);
+        return { success: false, error: error.message || 'Unable to remove staff member.' };
+      }
+
+      return { success: true };
     },
 
     /**
-     * Quick Toggle Approval / Active Status
+     * Quick Toggle Approval / Active Status in Supabase
      */
     async toggleStaffStatus(id) {
-      const directory = getStaffDirectory();
+      const directory = await this.getAllStaff();
       const staff = directory.find(s => s.id === id);
       if (!staff) return { success: false, error: 'Staff not found.' };
 

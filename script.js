@@ -493,7 +493,7 @@ function initAppointmentFormListener() {
   }
 }
 
-function handleAppointmentSubmit(e) {
+async function handleAppointmentSubmit(e) {
   e.preventDefault();
 
   const dept = document.getElementById('hiddenDeptInput')?.value || 'General Medicine';
@@ -510,71 +510,62 @@ function handleAppointmentSubmit(e) {
   }
 
   const generatedRef = 'APT-2026-N' + Math.floor(100 + Math.random() * 900);
-  const newAppointment = {
-    id: 'apt-' + Date.now(),
-    reference: generatedRef,
-    patientName: patientName || 'Walk-in Patient',
-    phone: patientPhone || 'N/A',
-    email: '',
-    department: dept,
-    doctorName: doctor,
-    symptoms: notes,
-    preferredTime: `${date} at ${time}`,
-    urgency: 'MEDIUM',
-    status: 'PENDING_REVIEW',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80',
-    createdAt: new Date().toISOString()
+  const SUPABASE_URL = 'https://xxpptevsvyfjtkfymxbl.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_GABBMLACnWuBwnCYl3NFOA_wkL3kwCM';
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+    'Content-Type': 'application/json'
   };
 
-  // Sync to localStorage for Admin Dashboard HITL Triage Queue
   try {
-    const STORAGE_KEY = 'trusted_cares_appointments';
-    let stored = [];
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      stored = JSON.parse(raw);
+    // 1. Resolve department_id from public.departments
+    let departmentId = null;
+    const deptResp = await fetch(`${SUPABASE_URL}/rest/v1/departments?select=id,name&is_active=eq.true`, { headers });
+    if (deptResp.ok) {
+      const depts = await deptResp.json();
+      const matched = depts.find(d => d.name.toLowerCase().includes(dept.toLowerCase()) || dept.toLowerCase().includes(d.name.toLowerCase()));
+      departmentId = (matched && matched.id) || (depts[0] && depts[0].id) || null;
     }
-    if (!Array.isArray(stored) || stored.length === 0) {
-      stored = [
-        {
-          id: '101',
-          reference: 'APT-2026-M821',
-          patientName: 'Maria Sarafat',
-          phone: '+233 24 555 0192',
-          email: 'maria.sarafat@example.com',
-          department: 'General Medicine',
-          doctorId: '1',
-          doctorName: 'Dr. Marttin Deo',
-          symptoms: 'Patient reports 4 days of cold with severe chest congestion and intermittent high fever.',
-          preferredTime: '19 Oct 2026 at 09:30 AM',
-          urgency: 'HIGH',
-          status: 'PENDING_REVIEW',
-          avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&auto=format&fit=crop&q=80'
-        },
-        {
-          id: '102',
-          reference: 'APT-2026-J404',
-          patientName: 'Jhon Deo',
-          phone: '+233 50 123 4567',
-          email: 'jhon.deo@example.com',
-          department: 'Endocrinology',
-          doctorId: '2',
-          doctorName: 'Dr. Sarah Koomson',
-          symptoms: 'Excessive night sweating, dizziness after carbohydrate-rich meals, persistent thirst.',
-          preferredTime: '19 Oct 2026 at 11:00 AM',
-          urgency: 'MEDIUM',
-          status: 'PENDING_REVIEW',
-          avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80'
-        }
-      ];
-    }
-    stored.unshift(newAppointment);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
-  } catch (err) {
-    console.warn('[Storage] Could not persist appointment:', err);
-  }
 
-  console.log('Consultation Booked:', newAppointment);
+    // 2. Resolve doctor_id if a specific doctor was chosen
+    let doctorId = null;
+    if (doctor && !doctor.toLowerCase().includes('first available')) {
+      const docResp = await fetch(`${SUPABASE_URL}/rest/v1/doctors?select=id,full_name&is_active=eq.true`, { headers });
+      if (docResp.ok) {
+        const docs = await docResp.json();
+        const matchedDoc = docs.find(d => d.full_name.toLowerCase().includes(doctor.toLowerCase()) || doctor.toLowerCase().includes(d.full_name.toLowerCase()));
+        if (matchedDoc) doctorId = matchedDoc.id;
+      }
+    }
+
+    // 3. Insert appointment into Supabase public.appointments
+    const insertResp = await fetch(`${SUPABASE_URL}/rest/v1/appointments`, {
+      method: 'POST',
+      headers: { ...headers, 'Prefer': 'return=minimal' },
+      body: JSON.stringify({
+        reference_number: generatedRef,
+        patient_name: patientName || 'Walk-in Patient',
+        patient_phone: patientPhone || 'N/A',
+        department_id: departmentId,
+        doctor_id: doctorId,
+        preferred_date: date,
+        preferred_time: time,
+        symptoms: notes,
+        urgency: 'medium',
+        status: 'pending'
+      })
+    });
+
+    if (!insertResp.ok) {
+      const errText = await insertResp.text();
+      throw new Error(errText || `HTTP ${insertResp.status}`);
+    }
+  } catch (err) {
+    console.error('[Booking] Supabase submission failed:', err);
+    alert('Could not submit your booking to the hospital server right now. Please try again.');
+    return;
+  }
 
   // Success Confirmation Feedback
   alert(`✓ Booking Submitted!\n\nReference: ${generatedRef}\nDoctor: ${doctor}\nDepartment: ${dept}\nDate & Time: ${date} at ${time}\n\nYour request has been routed to our clinical triage team for priority assignment.`);

@@ -12,14 +12,77 @@
 
   let currentView = 'dashboard';
   let appointmentsCache = [];
+  let staffCache = [];
   let currentApptFilter = 'ALL';
   let staffFilterRole = 'ALL';
   let staffFilterStatus = 'ALL';
 
   /**
+   * Populate department & doctor dropdowns from live Supabase tables
+   */
+  async function loadSupabaseReferenceData() {
+    try {
+      const [depts, docs] = await Promise.all([
+        API.getDepartments(),
+        API.getDoctors()
+      ]);
+
+      if (Array.isArray(depts) && depts.length > 0) {
+        window.SUPABASE_DEPARTMENTS = depts;
+
+        // Populate Appointments filter dropdown
+        const apptDeptFilter = document.getElementById('apptDeptFilter');
+        if (apptDeptFilter) {
+          const current = apptDeptFilter.value;
+          apptDeptFilter.innerHTML = '<option value="ALL">All Departments</option>';
+          depts.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d.name;
+            opt.textContent = d.name;
+            apptDeptFilter.appendChild(opt);
+          });
+          if (current) apptDeptFilter.value = current;
+        }
+
+        // Populate triageDepartment, onboardDepartment, createStaffDepartment, editStaffDepartment
+        ['triageDepartment', 'onboardDepartment', 'createStaffDepartment', 'editStaffDepartment'].forEach(selId => {
+          const sel = document.getElementById(selId);
+          if (!sel) return;
+          const isStaffSelect = selId !== 'triageDepartment';
+          sel.innerHTML = '';
+          depts.forEach(d => {
+            const opt = document.createElement('option');
+            opt.value = d.name;
+            opt.textContent = d.name;
+            opt.dataset.deptId = d.id;
+            sel.appendChild(opt);
+          });
+          if (isStaffSelect) {
+            ['Hospital Operations', 'Clinical Quality & Governance'].forEach(extra => {
+              const opt = document.createElement('option');
+              opt.value = extra;
+              opt.textContent = extra;
+              sel.appendChild(opt);
+            });
+          }
+        });
+      }
+
+      if (Array.isArray(docs) && docs.length > 0) {
+        window.SUPABASE_DOCTORS = docs;
+      }
+    } catch (err) {
+      console.warn('[AdminViews] Could not load Supabase reference data:', err);
+    }
+  }
+
+  /**
    * Initialize View Router and Event Listeners
    */
   async function init() {
+    // 0. Load live departments & doctors from Supabase
+    await loadSupabaseReferenceData();
+
     // 1. Initial view resolution from URL hash or fallback to dashboard
     const hash = window.location.hash.replace('#', '').toLowerCase();
     if (['appointments', 'profile', 'settings'].includes(hash)) {
@@ -86,9 +149,13 @@
     if (viewName === 'appointments') {
       await loadAppointmentsTrackerView();
     } else if (viewName === 'profile') {
-      loadProfileDirectoryView();
+      await loadProfileDirectoryView();
     } else if (viewName === 'settings') {
       loadSettingsView();
+    } else if (viewName === 'dashboard') {
+      if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics();
+      if (typeof loadTodaySchedule === 'function') loadTodaySchedule();
+      if (typeof loadPendingQueue === 'function') loadPendingQueue();
     }
 
     // 5. Scroll to top
@@ -276,15 +343,16 @@
   // VIEW 2: AUTHORIZED PERSONNEL & PROFILE DIRECTORY (CRUD)
   // =========================================================================
 
-  function loadProfileDirectoryView() {
-    renderStaffDirectory();
+  async function loadProfileDirectoryView() {
+    await renderStaffDirectory();
   }
 
-  function renderStaffDirectory() {
+  async function renderStaffDirectory() {
     const container = document.getElementById('staffCardsContainer');
     if (!container) return;
 
-    const directory = Auth.getAllStaff();
+    const directory = await Auth.getAllStaff();
+    staffCache = directory;
     const searchInput = document.getElementById('staffSearchInput');
     const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
@@ -479,10 +547,10 @@
       // Success
       form.reset();
       generateRandomPassword('onboardPassword');
-      alert(`Success! ${result.staff.name} has been added as ${result.staff.role}. They can now sign in at the login page.`);
+      alert(`Success! ${result.staff.name} has been added (${result.staff.role || result.staff.roleType}). They can now sign in at the login page.`);
       
       // Refresh directory if visited
-      renderStaffDirectory();
+      await renderStaffDirectory();
     });
   }
 
@@ -595,9 +663,13 @@
     if (el) el.classList.remove('active');
   }
 
-  function openEditStaffModal(id) {
-    const directory = Auth.getAllStaff();
-    const staff = directory.find(s => s.id === id);
+  async function openEditStaffModal(id) {
+    let directory = staffCache;
+    if (!directory || directory.length === 0) {
+      directory = await Auth.getAllStaff();
+      staffCache = directory;
+    }
+    const staff = directory.find(s => String(s.id) === String(id));
     if (!staff) return;
 
     document.getElementById('editStaffId').value = staff.id;
@@ -605,7 +677,10 @@
     document.getElementById('editStaffUsername').value = staff.username || '';
     document.getElementById('editStaffEmail').value = staff.email || '';
     document.getElementById('editStaffRoleType').value = staff.roleType || 'admin';
-    document.getElementById('editStaffDepartment').value = staff.department || 'General Medicine';
+    const deptSelect = document.getElementById('editStaffDepartment');
+    if (deptSelect && staff.department) {
+      deptSelect.value = staff.department;
+    }
     document.getElementById('editStaffCredentials').value = staff.credentials || '';
     document.getElementById('editStaffApprovalStatus').value = staff.approvalStatus || 'approved';
     document.getElementById('editStaffNewPassword').value = '';
@@ -613,23 +688,23 @@
     openModal('editStaffModal');
   }
 
-  function confirmDeleteStaff(id, name) {
+  async function confirmDeleteStaff(id, name) {
     const currentSession = Auth.getSession();
     if (currentSession && currentSession.user && currentSession.user.id === id) {
       alert('You cannot delete your own active administrator account.');
       return;
     }
 
-    const conf = confirm(`Are you sure you want to revoke access and permanently delete the profile for ${name}?`);
+    const conf = confirm(`Are you sure you want to revoke access and remove the staff profile for ${name}?`);
     if (!conf) return;
 
-    const res = Auth.deleteStaffMember(id);
+    const res = await Auth.deleteStaffMember(id);
     if (!res.success) {
       alert(res.error);
       return;
     }
 
-    renderStaffDirectory();
+    await renderStaffDirectory();
     alert(`Access revoked. Profile for ${name} has been removed.`);
   }
 
@@ -639,13 +714,18 @@
       alert(res.error);
       return;
     }
-    renderStaffDirectory();
+    await renderStaffDirectory();
   }
 
   async function setApptStatus(id, newStatus) {
     const res = await API.updateStatus(id, newStatus, 'Status updated via Booked Appointments tracker');
     if (res && res.success) {
       await loadAppointmentsTrackerView();
+      if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics();
+      if (typeof loadTodaySchedule === 'function') loadTodaySchedule();
+      if (typeof loadPendingQueue === 'function') loadPendingQueue();
+    } else if (res && res.error) {
+      alert('Could not update appointment status: ' + res.error);
     }
   }
 

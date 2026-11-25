@@ -45,8 +45,17 @@ const AppointmentActions = (function () {
     docSelect.innerHTML = '';
     let doctors = [];
 
-    // Dynamically query loaded hospital doctors data if present
-    if (window.DOCTORS_DATA && Array.isArray(window.DOCTORS_DATA) && window.DOCTORS_DATA.length > 0) {
+    // 1. Prefer live Supabase doctors (with real UUIDs)
+    if (window.SUPABASE_DOCTORS && Array.isArray(window.SUPABASE_DOCTORS) && window.SUPABASE_DOCTORS.length > 0) {
+      const deptKey = (department || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const matched = window.SUPABASE_DOCTORS.filter((d) => {
+        const specKey = (d.specialty || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const docDeptName = (d.departments && d.departments.name) ? d.departments.name.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+        return specKey.includes(deptKey) || deptKey.includes(specKey) || docDeptName.includes(deptKey) || deptKey.includes(docDeptName);
+      });
+      const pool = matched.length > 0 ? matched : window.SUPABASE_DOCTORS;
+      doctors = pool.map((d) => ({ id: d.id, name: d.full_name }));
+    } else if (window.DOCTORS_DATA && Array.isArray(window.DOCTORS_DATA) && window.DOCTORS_DATA.length > 0) {
       const deptKey = (department || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const matched = window.DOCTORS_DATA.filter((d) => {
         const specKey = (d.specialty || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -107,7 +116,10 @@ const AppointmentActions = (function () {
     e.preventDefault();
 
     const id = document.getElementById('modalAppointmentId').value;
-    const department = document.getElementById('triageDepartment').value;
+    const deptSelect = document.getElementById('triageDepartment');
+    const department = deptSelect.value;
+    const selectedDeptOpt = deptSelect.options[deptSelect.selectedIndex];
+    const departmentId = selectedDeptOpt && selectedDeptOpt.dataset ? selectedDeptOpt.dataset.deptId : null;
     const doctorSelect = document.getElementById('triageDoctor');
     const doctorId = doctorSelect.value;
     const doctorName = doctorSelect.options[doctorSelect.selectedIndex].text;
@@ -120,6 +132,7 @@ const AppointmentActions = (function () {
       appointmentId: id,
       reference: ref,
       department,
+      departmentId,
       doctorId,
       doctorName,
       urgency,
@@ -128,15 +141,24 @@ const AppointmentActions = (function () {
       triagedAt: new Date().toISOString()
     };
 
-    // Dispatch via API
-    await API.triageAppointment(id, payload);
+    // Dispatch via Supabase API
+    const res = await API.triageAppointment(id, payload);
+    if (res && res.success === false) {
+      alert('Failed to save triage decision: ' + (res.error || 'Unknown error'));
+      return;
+    }
 
     // Simulate multi-channel human-in-the-loop notification dispatch
     dispatchSimulatedAlerts(patientText, doctorName, ref, urgency);
 
-    // Animate removal from the review queue
+    // Animate removal from the review queue & refresh live views
     removeQueueRow(id);
     closeModal();
+    if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics();
+    if (typeof loadTodaySchedule === 'function') loadTodaySchedule();
+    if (window.AdminViews && typeof window.AdminViews.switchView === 'function' && document.getElementById('viewAppointments')?.classList.contains('active-view')) {
+      window.AdminViews.switchView('appointments');
+    }
   }
 
   async function quickDecide(id, decisionStatus) {
@@ -147,8 +169,14 @@ const AppointmentActions = (function () {
 
     if (!confirm(confirmPrompt)) return;
 
-    await API.updateStatus(id, decisionStatus, isApproved ? 'Quick-approved by triage staff' : 'Declined: slot unavailable');
+    const res = await API.updateStatus(id, decisionStatus, isApproved ? 'Quick-approved by triage staff' : 'Declined: slot unavailable');
+    if (res && res.success === false) {
+      alert('Could not update appointment: ' + (res.error || 'Unknown error'));
+      return;
+    }
     removeQueueRow(id);
+    if (typeof loadDashboardMetrics === 'function') loadDashboardMetrics();
+    if (typeof loadTodaySchedule === 'function') loadTodaySchedule();
 
     console.log(`[HITL Audit] Request #${id} updated to ${decisionStatus}`);
   }

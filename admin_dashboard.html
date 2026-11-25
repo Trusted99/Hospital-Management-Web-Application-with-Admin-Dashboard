@@ -18,6 +18,10 @@
   <link rel="stylesheet" href="Admin/css/admin/dashboard.css">
   <link rel="stylesheet" href="Admin/css/admin/admin-views.css">
 
+  <!-- Supabase JS SDK & Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="Admin/js/supabase-client.js"></script>
+
   <!-- Authentication & Route Guard -->
   <script src="Admin/js/auth.js"></script>
   <script>
@@ -1122,6 +1126,10 @@
       if (e.key === 'Escape') {
         closeSidebar();
         closeTriageModal();
+        if (window.AdminViews) {
+          window.AdminViews.closeModal('createStaffModal');
+          window.AdminViews.closeModal('editStaffModal');
+        }
       }
     });
   </script>
