@@ -15,11 +15,13 @@
 
   <!-- Single Unified Stylesheet -->
   <link rel="stylesheet" href="styles.css">
+  <!-- Light clinical theme for this page only (loads after styles.css) -->
+  <link rel="stylesheet" href="departments-light.css">
 </head>
 
-<body class="hospital-theme">
+<body class="hospital-theme departments-light">
 
-  <!-- Fixed Hospital Photo Background -->
+  <!-- Soft light background (photo hidden on this page by departments-light.css) -->
   <div class="bg-overlay" aria-hidden="true"></div>
 
   <!-- Overall Page Framework -->
@@ -653,7 +655,7 @@
           </button>
         </div>
 
-        <form id="appointmentForm" class="appointment-form" onsubmit="handleAppointmentSubmit(event)">
+        <form id="appointmentForm" class="appointment-form" novalidate>
 
           <div class="locked-context-banner">
             <div class="context-item">
@@ -670,40 +672,160 @@
           <input type="hidden" id="hiddenDoctorInput" name="doctor">
           <input type="hidden" id="hiddenDoctorIdInput" name="doctorId">
 
-          <div class="form-row dual">
-            <div class="form-group">
-              <label for="patientName">Full Name *</label>
-              <input type="text" id="patientName" required placeholder="e.g. John Doe">
-            </div>
-            <div class="form-group">
-              <label for="patientPhone">Contact Phone *</label>
-              <input type="tel" id="patientPhone" required placeholder="+233 (0) 240 000 000">
-            </div>
-          </div>
+          <!-- STEP 1: CONTACT DETAILS -->
+          <fieldset class="form-section">
+            <legend class="form-section-title"><span class="step-num">1</span> Your contact details</legend>
 
-          <div class="form-row dual">
-            <div class="form-group">
-              <label for="consultDate">Preferred Date *</label>
-              <input type="date" id="consultDate" required>
+            <div class="form-row dual">
+              <div class="form-group">
+                <label for="patientName">Full Name *</label>
+                <input type="text" id="patientName" name="patientName" required autocomplete="name"
+                  placeholder="e.g. Akosua Mensah">
+              </div>
+              <div class="form-group">
+                <label for="patientPhone">Phone Number *</label>
+                <input type="tel" id="patientPhone" name="patientPhone" required autocomplete="tel"
+                  placeholder="+233 24 000 0000">
+              </div>
             </div>
-            <div class="form-group">
-              <label for="consultTime">Preferred Session *</label>
-              <select id="consultTime" required>
-                <option value="Morning">Morning Clinic (8:30 AM - 12:30 PM)</option>
-                <option value="Afternoon">Afternoon Clinic (1:30 PM - 5:00 PM)</option>
-                <option value="Evening">Evening OPD (5:30 PM - 8:00 PM)</option>
-              </select>
+
+            <div class="form-row dual">
+              <div class="form-group">
+                <label for="patientEmail">Email Address <span class="label-optional" id="emailRequiredHint">(recommended)</span></label>
+                <input type="email" id="patientEmail" name="patientEmail" autocomplete="email"
+                  placeholder="e.g. akosua@example.com">
+              </div>
+              <div class="form-group">
+                <label for="notifyVia">Send booking updates by *</label>
+                <select id="notifyVia" name="notifyVia" required>
+                  <option value="sms" selected>SMS only</option>
+                  <option value="both">SMS and Email</option>
+                  <option value="email">Email only</option>
+                </select>
+              </div>
             </div>
-          </div>
+            <p class="field-hint">We'll confirm your booking status and send reminders using your phone and/or email.</p>
+          </fieldset>
 
-          <div class="form-group">
-            <label for="symptomsNote">Brief Reason for Visit / Medical Notes</label>
-            <textarea id="symptomsNote" rows="3"
-              placeholder="Describe symptoms, previous hospital card number (if returning), or referral details..."></textarea>
-          </div>
+          <!-- STEP 2: APPOINTMENT TIME -->
+          <fieldset class="form-section">
+            <legend class="form-section-title"><span class="step-num">2</span> Preferred appointment</legend>
+            <div class="form-row dual">
+              <div class="form-group">
+                <label for="consultDate">Preferred Date *</label>
+                <input type="date" id="consultDate" name="consultDate" required>
+              </div>
+              <div class="form-group">
+                <label for="consultTime">Preferred Session *</label>
+                <select id="consultTime" name="consultTime" required>
+                  <option value="Morning">Morning Clinic (8:30 AM - 12:30 PM)</option>
+                  <option value="Afternoon">Afternoon Clinic (1:30 PM - 5:00 PM)</option>
+                  <option value="Evening">Evening OPD (5:30 PM - 8:00 PM)</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
 
-          <button type="submit" class="btn-primary-action submit-btn">
-            <span>Confirm &amp; Transmit to Department Desk</span>
+          <!-- STEP 3: SYMPTOM PICKER (ICD-10) -->
+          <fieldset class="form-section">
+            <legend class="form-section-title"><span class="step-num">3</span> What are you feeling?</legend>
+            <p class="field-hint">
+              Tap every symptom that applies. You don't need medical words — each symptom is matched to its
+              ICD-10 code for the doctor.
+            </p>
+
+            <div class="symptom-search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="symptomSearch" class="symptom-search" autocomplete="off"
+                placeholder="Search symptoms, e.g. headache, cough, fever" aria-label="Search symptoms">
+            </div>
+
+            <div id="symptomCategoryTabs" class="symptom-category-tabs" role="tablist" aria-label="Symptom groups">
+            </div>
+
+            <div id="symptomChipGrid" class="symptom-chip-grid" aria-live="polite"></div>
+
+            <div id="selectedSymptomsBox" class="selected-symptoms-box is-empty">
+              <div class="selected-symptoms-head">
+                <span>Selected symptoms (<strong id="selectedSymptomCount">0</strong>)</span>
+                <button type="button" id="clearSymptomsBtn" class="btn-text-link">Clear all</button>
+              </div>
+              <div id="selectedSymptomsList" class="selected-symptoms-list">
+                <span class="selected-empty-text">No symptoms selected yet.</span>
+              </div>
+            </div>
+
+            <div id="redFlagAlert" class="red-flag-alert" role="alert" hidden>
+              <strong>Some of these symptoms can be urgent.</strong>
+              If they are severe or came on suddenly, don't wait for an appointment. Call our trauma line on
+              <a href="tel:+233362000000">+233 (0) 362 000 000</a> or come straight to A&amp;E.
+            </div>
+
+            <div class="form-row dual">
+              <div class="form-group">
+                <label for="symptomDuration">How long have you had these symptoms?</label>
+                <select id="symptomDuration" name="symptomDuration">
+                  <option value="">Select…</option>
+                  <option value="Less than 24 hours">Less than 24 hours</option>
+                  <option value="1-3 days">1–3 days</option>
+                  <option value="4-7 days">4–7 days</option>
+                  <option value="1-4 weeks">1–4 weeks</option>
+                  <option value="More than a month">More than a month</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <span class="group-label" id="severityLabel">How bad are they?</span>
+                <div class="severity-toggle" role="radiogroup" aria-labelledby="severityLabel">
+                  <label><input type="radio" name="severity" value="mild"><span>Mild</span></label>
+                  <label><input type="radio" name="severity" value="moderate" checked><span>Moderate</span></label>
+                  <label><input type="radio" name="severity" value="severe"><span>Severe</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="symptomsNote">Anything else the doctor should know?</label>
+              <textarea id="symptomsNote" name="symptomsNote" rows="3"
+                placeholder="Describe it in your own words, your hospital card number (if returning), current medicines, or referral details..."></textarea>
+            </div>
+          </fieldset>
+
+          <!-- STEP 4: LAB REPORTS UPLOAD -->
+          <fieldset class="form-section">
+            <legend class="form-section-title"><span class="step-num">4</span> Lab reports &amp; previous records <span class="label-optional">(optional)</span></legend>
+
+            <label for="labReports" id="uploadDropzone" class="upload-dropzone">
+              <span class="upload-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+              </span>
+              <span class="upload-main-text">Drag files here or <u>browse</u></span>
+              <span class="upload-sub-text">PDF, JPG or PNG · up to 5 files · 10 MB each. A clear phone photo of a report is fine.</span>
+            </label>
+            <input type="file" id="labReports" name="labReports" class="upload-input" multiple
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+            <p id="uploadError" class="upload-error" role="alert" hidden></p>
+            <ul id="uploadFileList" class="upload-file-list"></ul>
+          </fieldset>
+
+          <label class="consent-check">
+            <input type="checkbox" id="consentCheck" required>
+            <span>I confirm these details are correct and agree that Trusted Cares may use them, including any
+              reports I upload, to arrange my care.</span>
+          </label>
+
+          <p id="formError" class="form-error" role="alert" hidden></p>
+
+          <button type="submit" id="submitBookingBtn" class="btn-primary-action submit-btn">
+            <span class="submit-label">Confirm &amp; Send to Department Desk</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -823,6 +945,7 @@
   <!-- Doctors Data (must load before script.js) -->
   <script src="doctorsData.js"></script>
   <!-- Unified Interactive Logic -->
+  <script src="symptomsData.js"></script>
   <script src="script.js"></script>
 </body>
 

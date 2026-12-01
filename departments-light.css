@@ -1,0 +1,1094 @@
+/* ==========================================================================
+   TRUSTED CARES — DEPARTMENTS PAGE · LIGHT CLINICAL THEME
+   Loads AFTER styles.css. Everything is scoped to body.departments-light,
+   so the Home and About Us pages are not affected.
+   ========================================================================== */
+
+body.departments-light {
+  --dl-bg: #f5f7fa;
+  --dl-surface: #ffffff;
+  --dl-surface-soft: #f8fafc;
+  --dl-border: #e3e8ef;
+  --dl-border-strong: #cbd5e1;
+  --dl-heading: #0f172a;
+  --dl-text: #334155;
+  --dl-muted: #64748b;
+  --dl-teal: #0d9488;
+  --dl-teal-dark: #0f766e;
+  --dl-teal-soft: #f0fdfa;
+  --dl-teal-tint: #ccfbf1;
+  --dl-amber: #c2410c;
+  --dl-amber-soft: #fff7ed;
+  --dl-red: #be123c;
+  --dl-red-soft: #fff1f2;
+  --dl-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 2px 8px rgba(15, 23, 42, 0.04);
+  --dl-shadow-md: 0 1px 3px rgba(15, 23, 42, 0.05), 0 12px 32px -8px rgba(15, 23, 42, 0.12);
+  --dl-ring: 0 0 0 3px rgba(13, 148, 136, 0.18);
+
+  background-color: var(--dl-bg);
+  color: var(--dl-text);
+}
+
+/* Soft background instead of the dark hospital photo */
+body.departments-light .bg-overlay {
+  background-image:
+    radial-gradient(1200px 600px at 85% -10%, rgba(13, 148, 136, 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgba(2, 132, 199, 0.05), transparent 60%),
+    linear-gradient(180deg, #f8fafc 0%, #f3f6f9 100%);
+  transform: none;
+}
+
+/* ---------- Shared panels: frosted glass → crisp white cards ---------- */
+body.departments-light .glass-panel {
+  background: var(--dl-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--dl-border);
+  box-shadow: var(--dl-shadow-sm);
+}
+
+body.departments-light .card-glow-reflection {
+  display: none;
+}
+
+/* ---------- Header pills ---------- */
+body.departments-light .glass-pill-capsule {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid var(--dl-border);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+body.departments-light .brand-capsule:hover {
+  background: #ffffff;
+  border-color: var(--dl-border-strong);
+}
+
+body.departments-light .brand-logo-frame {
+  background: #ffffff;
+  border-color: var(--dl-border);
+  box-shadow: none;
+}
+
+body.departments-light .brand-name {
+  color: var(--dl-heading);
+}
+
+body.departments-light .brand-name span {
+  color: var(--dl-teal);
+}
+
+body.departments-light .nav-link {
+  color: var(--dl-muted);
+  font-weight: 500;
+}
+
+body.departments-light .nav-link:hover {
+  color: var(--dl-heading);
+  background: var(--dl-surface-soft);
+}
+
+body.departments-light .nav-link.active {
+  color: #ffffff;
+  background: var(--dl-teal);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+}
+
+/* ---------- Badges & status ---------- */
+body.departments-light .badge-accent {
+  background: var(--dl-teal-soft);
+  color: var(--dl-teal-dark);
+  border: 1px solid var(--dl-teal-tint);
+}
+
+body.departments-light .badge-dot {
+  background: var(--dl-teal);
+}
+
+body.departments-light .status-indicator {
+  color: #047857;
+}
+
+body.departments-light .status-pill.open {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+body.departments-light .status-pill.ready {
+  background: var(--dl-surface-soft);
+  color: var(--dl-muted);
+  border: 1px solid var(--dl-border);
+}
+
+/* ---------- Hero intro ---------- */
+body.departments-light .dept-page-intro {
+  box-shadow: var(--dl-shadow-md);
+}
+
+body.departments-light .page-title {
+  color: var(--dl-heading);
+}
+
+body.departments-light .page-subtitle {
+  color: var(--dl-text);
+}
+
+body.departments-light .intro-stats-strip {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+}
+
+body.departments-light .stat-bubble-val {
+  color: var(--dl-teal-dark);
+}
+
+body.departments-light .stat-bubble-lbl {
+  color: var(--dl-muted);
+}
+
+body.departments-light .stat-bubble-divider {
+  background: var(--dl-border);
+}
+
+body.departments-light .media-frame {
+  border: 1px solid var(--dl-border);
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.22);
+}
+
+body.departments-light .media-overlay-gradient {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 45%, rgba(15, 23, 42, 0.35) 100%);
+}
+
+body.departments-light .floating-media-badge {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--dl-border);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+body.departments-light .floating-media-badge strong {
+  color: var(--dl-heading);
+}
+
+body.departments-light .floating-media-badge span {
+  color: var(--dl-muted);
+}
+
+body.departments-light .badge-icon-core {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #059669;
+}
+
+/* ---------- Department cards ---------- */
+body.departments-light .dept-card:hover {
+  background: var(--dl-surface);
+  border-color: rgba(13, 148, 136, 0.35);
+  box-shadow: var(--dl-shadow-md);
+}
+
+body.departments-light .dept-title {
+  color: var(--dl-heading);
+}
+
+body.departments-light .dept-desc {
+  color: var(--dl-text);
+}
+
+body.departments-light .sub-unit-tag {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+  color: var(--dl-text);
+}
+
+body.departments-light .btn-dept-action {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+  color: var(--dl-heading);
+}
+
+body.departments-light .btn-dept-action:hover {
+  background: var(--dl-teal);
+  border-color: var(--dl-teal);
+  color: #ffffff;
+}
+
+/* Icon tiles: deeper tones so they read on white */
+body.departments-light .dept-badge-icon.red { background: #fff1f2; color: #e11d48; border-color: #fecdd3; }
+body.departments-light .dept-badge-icon.blue { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+body.departments-light .dept-badge-icon.amber { background: #fff7ed; color: #ea580c; border-color: #fed7aa; }
+body.departments-light .dept-badge-icon.purple { background: #faf5ff; color: #9333ea; border-color: #e9d5ff; }
+body.departments-light .dept-badge-icon.rose { background: #fdf2f8; color: #db2777; border-color: #fbcfe8; }
+body.departments-light .dept-badge-icon.emerald { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+body.departments-light .dept-badge-icon.teal { background: #f0fdfa; color: #0d9488; border-color: #99f6e4; }
+body.departments-light .dept-badge-icon.sky { background: #f0f9ff; color: #0284c7; border-color: #bae6fd; }
+
+/* ---------- Modals ---------- */
+body.departments-light .glass-modal-backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+body.departments-light .modal-card {
+  background: var(--dl-surface);
+  border: 1px solid var(--dl-border);
+  box-shadow: 0 30px 70px -20px rgba(15, 23, 42, 0.35);
+}
+
+body.departments-light .modal-title {
+  color: var(--dl-heading);
+}
+
+body.departments-light .btn-modal-close {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+  color: var(--dl-muted);
+}
+
+body.departments-light .btn-modal-close:hover {
+  background: #eef2f6;
+  color: var(--dl-heading);
+}
+
+body.departments-light .modal-dept-desc {
+  color: var(--dl-text);
+}
+
+body.departments-light .modal-section-title {
+  color: var(--dl-teal-dark);
+}
+
+/* Doctor cards in roster */
+body.departments-light .doctor-item-card {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+  transition: var(--transition-smooth);
+}
+
+body.departments-light .doctor-item-card:hover {
+  background: #ffffff;
+  border-color: rgba(13, 148, 136, 0.35);
+  box-shadow: var(--dl-shadow-md);
+}
+
+body.departments-light .doc-avatar-container {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 1px var(--dl-border), 0 4px 10px rgba(15, 23, 42, 0.1);
+}
+
+body.departments-light .doc-avatar {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+body.departments-light .doc-name {
+  color: var(--dl-heading);
+}
+
+body.departments-light .doc-title {
+  color: var(--dl-muted);
+}
+
+body.departments-light .doc-specialty {
+  font-size: 0.85rem;
+  color: var(--dl-teal-dark);
+  margin-top: 2px;
+}
+
+body.departments-light .doc-bio {
+  font-size: 0.86rem;
+  color: var(--dl-text);
+  margin: 8px 0;
+  line-height: 1.55;
+}
+
+body.departments-light .doc-meta {
+  font-size: 0.8rem;
+  color: var(--dl-muted);
+}
+
+body.departments-light .doc-meta strong {
+  color: var(--dl-text);
+}
+
+body.departments-light .no-docs-message {
+  color: var(--dl-muted);
+  font-size: 0.95rem;
+}
+
+body.departments-light .btn-book-doctor {
+  background: var(--dl-teal);
+  border: 1px solid var(--dl-teal);
+  color: #ffffff;
+}
+
+body.departments-light .btn-book-doctor:hover {
+  background: var(--dl-teal-dark);
+  border-color: var(--dl-teal-dark);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.3);
+}
+
+/* ---------- Booking form ---------- */
+body.departments-light .locked-context-banner {
+  background: var(--dl-teal-soft);
+  border: 1px solid var(--dl-teal-tint);
+}
+
+body.departments-light .context-item .label {
+  color: var(--dl-teal-dark);
+  font-weight: 600;
+}
+
+body.departments-light .context-item strong {
+  color: var(--dl-heading);
+}
+
+body.departments-light .appointment-form {
+  gap: 1.25rem;
+}
+
+body.departments-light .form-section {
+  border: 1px solid var(--dl-border);
+  border-radius: 18px;
+  padding: 1.25rem 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+body.departments-light .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.4rem;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--dl-heading);
+}
+
+body.departments-light .step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--dl-teal);
+  color: #ffffff;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+body.departments-light .form-group label,
+body.departments-light .group-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--dl-text);
+}
+
+body.departments-light .label-optional {
+  font-weight: 500;
+  color: var(--dl-muted);
+  font-size: 0.8rem;
+}
+
+body.departments-light .label-optional.is-required {
+  color: var(--dl-red);
+}
+
+body.departments-light .field-hint {
+  font-size: 0.82rem;
+  color: var(--dl-muted);
+  line-height: 1.5;
+  margin-top: -0.35rem;
+}
+
+body.departments-light .form-group input,
+body.departments-light .form-group select,
+body.departments-light .form-group textarea,
+body.departments-light .symptom-search {
+  background: #ffffff;
+  border: 1px solid var(--dl-border-strong);
+  color: var(--dl-heading);
+  border-radius: 12px;
+}
+
+body.departments-light .form-group input::placeholder,
+body.departments-light .form-group textarea::placeholder,
+body.departments-light .symptom-search::placeholder {
+  color: #94a3b8;
+}
+
+body.departments-light .form-group input:focus,
+body.departments-light .form-group select:focus,
+body.departments-light .form-group textarea:focus,
+body.departments-light .symptom-search:focus {
+  border-color: var(--dl-teal);
+  background: #ffffff;
+  box-shadow: var(--dl-ring);
+  outline: none;
+}
+
+body.departments-light .form-group select option {
+  color: var(--dl-heading);
+  background: #ffffff;
+}
+
+body.departments-light .field-invalid,
+body.departments-light .form-group .field-invalid {
+  border-color: var(--dl-red) !important;
+  box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.12) !important;
+}
+
+/* Symptom search */
+body.departments-light .symptom-search-wrap {
+  position: relative;
+}
+
+body.departments-light .symptom-search-wrap svg {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--dl-muted);
+  pointer-events: none;
+}
+
+body.departments-light .symptom-search {
+  width: 100%;
+  padding: 0.75rem 1rem 0.75rem 2.5rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: var(--transition-smooth);
+}
+
+/* Category tabs — horizontally scrollable on small screens */
+body.departments-light .symptom-category-tabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.departments-light .symptom-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid var(--dl-border);
+  background: #ffffff;
+  color: var(--dl-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  white-space: nowrap;
+}
+
+body.departments-light .symptom-tab:hover {
+  border-color: var(--dl-border-strong);
+  background: var(--dl-surface-soft);
+}
+
+body.departments-light .symptom-tab.active {
+  background: var(--dl-heading);
+  border-color: var(--dl-heading);
+  color: #ffffff;
+}
+
+body.departments-light .tab-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--dl-teal);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+body.departments-light .tab-count[hidden] {
+  display: none;
+}
+
+/* Symptom chips */
+body.departments-light .symptom-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 0.15rem;
+}
+
+body.departments-light .symptom-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.55rem;
+  border-radius: 12px;
+  border: 1px solid var(--dl-border);
+  background: #ffffff;
+  color: var(--dl-heading);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+body.departments-light .symptom-chip:hover {
+  border-color: rgba(13, 148, 136, 0.5);
+  background: var(--dl-teal-soft);
+}
+
+body.departments-light .symptom-chip:focus-visible,
+body.departments-light .symptom-tab:focus-visible,
+body.departments-light .severity-toggle input:focus-visible + span {
+  outline: none;
+  box-shadow: var(--dl-ring);
+}
+
+body.departments-light .chip-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 1.5px solid var(--dl-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  flex-shrink: 0;
+  transition: var(--transition-smooth);
+}
+
+body.departments-light .chip-code {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--dl-muted);
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+  border-radius: 6px;
+  padding: 0.05rem 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body.departments-light .symptom-chip.selected {
+  background: var(--dl-teal-soft);
+  border-color: var(--dl-teal);
+  color: var(--dl-teal-dark);
+}
+
+body.departments-light .symptom-chip.selected .chip-check {
+  background: var(--dl-teal);
+  border-color: var(--dl-teal);
+  color: #ffffff;
+}
+
+body.departments-light .symptom-chip.selected .chip-code {
+  background: #ffffff;
+  border-color: var(--dl-teal-tint);
+  color: var(--dl-teal-dark);
+}
+
+body.departments-light .symptom-empty {
+  font-size: 0.85rem;
+  color: var(--dl-muted);
+  padding: 0.5rem 0.25rem;
+}
+
+/* Selected tray */
+body.departments-light .selected-symptoms-box {
+  background: var(--dl-surface-soft);
+  border: 1px dashed var(--dl-border-strong);
+  border-radius: 14px;
+  padding: 0.75rem 0.9rem;
+}
+
+body.departments-light .selected-symptoms-box:not(.is-empty) {
+  border-style: solid;
+  border-color: var(--dl-teal-tint);
+  background: var(--dl-teal-soft);
+}
+
+body.departments-light .selected-symptoms-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--dl-text);
+  margin-bottom: 0.5rem;
+}
+
+body.departments-light .selected-symptoms-box.is-empty .btn-text-link {
+  visibility: hidden;
+}
+
+body.departments-light .btn-text-link {
+  background: none;
+  border: none;
+  color: var(--dl-teal-dark);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+body.departments-light .selected-symptoms-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+body.departments-light .selected-empty-text {
+  font-size: 0.82rem;
+  color: var(--dl-muted);
+}
+
+body.departments-light .selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  border: 1px solid var(--dl-teal-tint);
+  color: var(--dl-heading);
+  border-radius: 9999px;
+  padding: 0.2rem 0.3rem 0.2rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+body.departments-light .selected-pill small {
+  color: var(--dl-teal-dark);
+  font-weight: 600;
+  font-size: 0.68rem;
+}
+
+body.departments-light .pill-remove {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--dl-surface-soft);
+  color: var(--dl-muted);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+body.departments-light .pill-remove:hover {
+  background: var(--dl-red-soft);
+  color: var(--dl-red);
+}
+
+/* Red-flag notice */
+body.departments-light .red-flag-alert {
+  background: var(--dl-red-soft);
+  border: 1px solid #fecdd3;
+  border-left: 4px solid var(--dl-red);
+  color: #881337;
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+body.departments-light .red-flag-alert strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+
+body.departments-light .red-flag-alert a {
+  color: var(--dl-red);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+body.departments-light .red-flag-alert[hidden] {
+  display: none;
+}
+
+/* Severity segmented control */
+body.departments-light .severity-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border-strong);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+body.departments-light .severity-toggle label {
+  position: relative;
+  cursor: pointer;
+}
+
+body.departments-light .severity-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.departments-light .severity-toggle span {
+  display: block;
+  text-align: center;
+  padding: 0.55rem 0.25rem;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--dl-text);
+  transition: var(--transition-smooth);
+}
+
+body.departments-light .severity-toggle input:checked + span {
+  background: #ffffff;
+  color: var(--dl-heading);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+body.departments-light .severity-toggle input[value="severe"]:checked + span {
+  color: var(--dl-red);
+}
+
+/* Upload dropzone */
+body.departments-light .upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.departments-light .upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  padding: 1.4rem 1rem;
+  border: 1.5px dashed var(--dl-border-strong);
+  border-radius: 16px;
+  background: var(--dl-surface-soft);
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+body.departments-light .upload-dropzone:hover,
+body.departments-light .upload-dropzone.drag-over {
+  border-color: var(--dl-teal);
+  background: var(--dl-teal-soft);
+}
+
+body.departments-light .upload-input:focus-visible + * ,
+body.departments-light .upload-dropzone:focus-within {
+  box-shadow: var(--dl-ring);
+}
+
+body.departments-light .upload-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid var(--dl-border);
+  color: var(--dl-teal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.2rem;
+}
+
+body.departments-light .upload-main-text {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--dl-heading);
+}
+
+body.departments-light .upload-main-text u {
+  color: var(--dl-teal-dark);
+  text-underline-offset: 2px;
+}
+
+body.departments-light .upload-sub-text {
+  font-size: 0.78rem;
+  color: var(--dl-muted);
+}
+
+body.departments-light .upload-error,
+body.departments-light .form-error {
+  font-size: 0.82rem;
+  color: var(--dl-red);
+  background: var(--dl-red-soft);
+  border: 1px solid #fecdd3;
+  border-radius: 10px;
+  padding: 0.55rem 0.8rem;
+}
+
+body.departments-light .upload-error[hidden],
+body.departments-light .form-error[hidden] {
+  display: none;
+}
+
+body.departments-light .upload-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+body.departments-light .upload-file-list:empty {
+  display: none;
+}
+
+body.departments-light .upload-file-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--dl-border);
+  border-radius: 12px;
+  padding: 0.55rem 0.6rem 0.55rem 0.7rem;
+}
+
+body.departments-light .file-type-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: 7px;
+  padding: 0.35rem 0.45rem;
+  flex-shrink: 0;
+}
+
+body.departments-light .file-type-badge.pdf {
+  background: var(--dl-red-soft);
+  color: var(--dl-red);
+}
+
+body.departments-light .file-type-badge.img {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+body.departments-light .file-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+body.departments-light .file-name {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--dl-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.departments-light .file-size {
+  font-size: 0.74rem;
+  color: var(--dl-muted);
+}
+
+body.departments-light .file-remove {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--dl-border);
+  background: #ffffff;
+  color: var(--dl-muted);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+body.departments-light .file-remove:hover {
+  background: var(--dl-red-soft);
+  border-color: #fecdd3;
+  color: var(--dl-red);
+}
+
+/* Consent */
+body.departments-light .consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.83rem;
+  color: var(--dl-text);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+body.departments-light .consent-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--dl-teal);
+  flex-shrink: 0;
+}
+
+/* Primary buttons */
+body.departments-light .btn-primary-action {
+  background: var(--dl-teal);
+  color: #ffffff;
+  border: 1px solid var(--dl-teal);
+  box-shadow: 0 8px 20px -6px rgba(13, 148, 136, 0.5);
+}
+
+body.departments-light .btn-primary-action:hover {
+  background: var(--dl-teal-dark);
+  border-color: var(--dl-teal-dark);
+}
+
+body.departments-light .btn-primary-action:disabled {
+  opacity: 0.7;
+  cursor: progress;
+  transform: none;
+}
+
+body.departments-light .btn-primary-action.is-loading svg {
+  display: none;
+}
+
+/* Doctor profile modal (if opened) */
+body.departments-light .profile-sub-title,
+body.departments-light .profile-bio-text,
+body.departments-light .profile-meta-item {
+  color: var(--dl-text);
+}
+
+body.departments-light .profile-section-title {
+  color: var(--dl-teal-dark);
+}
+
+/* ---------- Footer ---------- */
+body.departments-light .glass-footer {
+  background: var(--dl-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--dl-border);
+  box-shadow: var(--dl-shadow-sm);
+}
+
+body.departments-light .footer-grid {
+  border-bottom-color: var(--dl-border);
+}
+
+body.departments-light .footer-title {
+  color: var(--dl-heading);
+}
+
+body.departments-light .footer-tagline,
+body.departments-light .footer-menu li a,
+body.departments-light .info-text p {
+  color: var(--dl-text);
+}
+
+body.departments-light .footer-menu li a:hover {
+  color: var(--dl-teal-dark);
+}
+
+body.departments-light .sub-meta {
+  color: var(--dl-muted);
+}
+
+body.departments-light .highlight-text {
+  color: #047857 !important;
+}
+
+body.departments-light .info-icon {
+  color: var(--dl-teal);
+}
+
+body.departments-light .accreditation-tag {
+  color: #0369a1;
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+
+body.departments-light .emergency-call-box {
+  background: var(--dl-surface-soft);
+  border: 1px solid var(--dl-border);
+}
+
+body.departments-light .call-lead {
+  color: var(--dl-muted);
+}
+
+body.departments-light .emergency-phone-link {
+  background: #ffffff;
+  border: 1px solid #fecdd3;
+  box-shadow: 0 4px 14px rgba(190, 18, 60, 0.08);
+}
+
+body.departments-light .emergency-phone-link:hover {
+  border-color: var(--dl-red);
+}
+
+body.departments-light .phone-pulse-icon {
+  background: #e11d48;
+}
+
+body.departments-light .phone-label {
+  color: var(--dl-red);
+}
+
+body.departments-light .phone-number {
+  color: var(--dl-heading);
+}
+
+body.departments-light .desk-line {
+  color: var(--dl-muted);
+}
+
+body.departments-light .desk-line a {
+  color: var(--dl-heading);
+}
+
+body.departments-light .footer-bottom-bar,
+body.departments-light .bottom-links a {
+  color: var(--dl-muted);
+}
+
+body.departments-light .bottom-links a:hover {
+  color: var(--dl-heading);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 768px) {
+  body.departments-light .modal-card {
+    padding: 1.5rem 1.1rem;
+  }
+
+  body.departments-light .glass-modal-backdrop {
+    padding: 0.75rem;
+  }
+
+  body.departments-light .form-section {
+    padding: 1rem 0.9rem 1.1rem;
+  }
+
+  body.departments-light .symptom-chip-grid {
+    max-height: 260px;
+  }
+
+  body.departments-light .submit-btn {
+    padding: 0.95rem 1rem;
+  }
+}
